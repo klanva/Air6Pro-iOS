@@ -1,0 +1,90 @@
+name: Build Air6Pro iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Air6Pro (.ipa)
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Inspect Apple toolchain versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Run BudsCore unit tests
+        run: swift test
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release app + widgets (arm64 iphoneos)
+        run: |
+          xcodebuild \
+            -project Air6Pro.xcodeproj \
+            -scheme Air6Pro \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package Air6Pro-unsigned.ipa
+        run: |
+          rm -rf Payload Air6Pro-unsigned.ipa
+          mkdir -p Payload
+          APP_PATH="$PWD/DerivedData/Build/Products/Release-iphoneos/Air6Pro.app"
+          cp -R "$APP_PATH" Payload/
+          rm -rf Payload/Air6Pro.app/_CodeSignature
+          find Payload/Air6Pro.app/PlugIns -name "_CodeSignature" -exec rm -rf {} + 2>/dev/null || true
+          zip -qry Air6Pro-unsigned.ipa Payload
+
+      - name: Optional — Sign IPA if certificate secrets are set
+        env:
+          P12_B64: ${{ secrets.IOS_P12_BASE64 }}
+          P12_PASS: ${{ secrets.IOS_P12_PASSWORD }}
+          PROV_B64: ${{ secrets.IOS_MOBILEPROVISION_BASE64 }}
+        run: |
+          if [ -z "$P12_B64" ] || [ -z "$PROV_B64" ]; then
+            echo "Certificate secrets not configured; skipping IPA signing."
+            exit 0
+          fi
+          echo "$PROV_B64" | base64 --decode > embedded.mobileprovision
+          cp embedded.mobileprovision Payload/Air6Pro.app/embedded.mobileprovision
+          security create-keychain -p buildpass build.keychain
+          security unlock-keychain -p buildpass build.keychain
+          security list-keychains -d user -s build.keychain
+          echo "$P12_B64" | base64 --decode > cert.p12
+          security import cert.p12 -k build.keychain -P "$P12_PASS" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k buildpass build.keychain
+          IDENTITY=$(security find-identity -v -p codesigning build.keychain | head -n 1 | awk -F '"' '{print $2}')
+          /usr/libexec/PlistBuddy -x -c "Print :Entitlements" /dev/stdin <<< "$(security cms -D -i embedded.mobileprovision)" > entitlements.plist
+          find Payload/Air6Pro.app/PlugIns -maxdepth 1 -name "*.appex" -exec codesign --force --sign "$IDENTITY" --entitlements entitlements.plist --timestamp=none {} \; 2>/dev/null || true
+          codesign --force --sign "$IDENTITY" --entitlements entitlements.plist --timestamp=none Payload/Air6Pro.app
+          zip -qry Air6Pro-signed.ipa Payload
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Air6Pro-unsigned-ipa
+          path: Air6Pro-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload signed IPA artifact (if built)
+        if: ${{ hashFiles('Air6Pro-signed.ipa') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Air6Pro-signed-ipa
+          path: Air6Pro-signed.ipa

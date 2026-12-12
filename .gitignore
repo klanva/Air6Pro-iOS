@@ -1,0 +1,12 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+Air6Pro.xcodeproj/
+Payload/
+*.ipa
+*.mobileprovision
+*.p12
+*.keychain
+entitlements.plist
+dist/
