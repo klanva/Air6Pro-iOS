@@ -16,7 +16,7 @@ public enum Air6ProTab: Hashable, Sendable {
 public final class Air6ProViewModel {
     public static let shared = Air6ProViewModel()
 
-    public let prefs: BudsPreferences
+    public var prefs: BudsPreferences
     public let haptics: HapticsManager
     public let liveActivity: BudsLiveActivityController
     private let transport: OpoBLETransport
@@ -43,11 +43,12 @@ public final class Air6ProViewModel {
     private var isStarted = false
 
     public init(
-        prefs: BudsPreferences = BudsPreferences(),
+        prefs: BudsPreferences? = nil,
         sharedStore: Air6ProSharedStore = Air6ProSharedStore()
     ) {
-        self.prefs = prefs
-        self.haptics = HapticsManager(prefs: prefs)
+        let resolvedPrefs = prefs ?? BudsPreferences()
+        self.prefs = resolvedPrefs
+        self.haptics = HapticsManager(prefs: resolvedPrefs)
         self.liveActivity = BudsLiveActivityController()
         self.transport = OpoBLETransport()
         self.sharedStore = sharedStore
