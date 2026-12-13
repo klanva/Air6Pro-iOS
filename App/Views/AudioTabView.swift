@@ -46,7 +46,7 @@ struct AudioTabView: View {
                 // 1. Apple Music-Style EQ Curve Visualizer + Preset Picker
                 Section {
                     VStack(alignment: .leading, spacing: 14) {
-                        HStack(alignment: .firstTextBaseline) {
+                        HStack(alignment: .center, spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(state.eqPreset.title)
                                     .font(.headline)
@@ -55,9 +55,17 @@ struct AudioTabView: View {
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Image(systemName: state.eqPreset.symbolName)
-                                .font(.title3)
-                                .foregroundStyle(.tint)
+                            HStack(spacing: 5) {
+                                Image(systemName: state.eqPreset.symbolName)
+                                    .font(.caption.weight(.semibold))
+                                Text(eqPeakBadge)
+                                    .font(.caption.monospacedDigit().weight(.semibold))
+                                    .contentTransition(.numericText())
+                            }
+                            .foregroundStyle(.tint)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(Color.accentColor.opacity(0.11), in: Capsule())
                         }
 
                         eqChart
@@ -196,37 +204,56 @@ struct AudioTabView: View {
         }
     }
 
+    private var eqPeakBadge: String {
+        let peak = state.eqPreset.previewCurve.map(\.gain).max() ?? 0
+        let formatted = String(format: "%.1f", peak).replacingOccurrences(of: ".", with: ",")
+        return peak > 0 ? "+\(formatted) дБ" : "\(formatted) дБ"
+    }
+
+    private func cleanBandLabel(_ raw: String) -> String {
+        raw.replacingOccurrences(of: " Гц", with: "")
+            .replacingOccurrences(of: " кГц", with: "k")
+            .replacingOccurrences(of: " к", with: "k")
+    }
+
     private var eqChart: some View {
         let points = state.eqPreset.previewCurve
-        return Chart(Array(points.enumerated()), id: \.offset) { _, item in
-            AreaMark(
-                x: .value("Частота", item.label),
-                yStart: .value("Ноль", -3.0),
-                yEnd: .value("дБ", item.gain)
-            )
-            .interpolationMethod(.catmullRom)
-            .foregroundStyle(
-                LinearGradient(
-                    colors: [Color.accentColor.opacity(0.32), Color.accentColor.opacity(0.03)],
-                    startPoint: .top,
-                    endPoint: .bottom
+        return Chart {
+            RuleMark(y: .value("Ноль", 0.0))
+                .lineStyle(StrokeStyle(lineWidth: 0.75))
+                .foregroundStyle(Color.secondary.opacity(0.28))
+
+            ForEach(Array(points.enumerated()), id: \.offset) { _, item in
+                let band = cleanBandLabel(item.label)
+                AreaMark(
+                    x: .value("Частота", band),
+                    yStart: .value("Ноль", -3.0),
+                    yEnd: .value("дБ", item.gain)
                 )
-            )
+                .interpolationMethod(.catmullRom)
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [Color.accentColor.opacity(0.30), Color.accentColor.opacity(0.02)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
 
-            LineMark(
-                x: .value("Частота", item.label),
-                y: .value("дБ", item.gain)
-            )
-            .interpolationMethod(.catmullRom)
-            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-            .foregroundStyle(Color.accentColor)
+                LineMark(
+                    x: .value("Частота", band),
+                    y: .value("дБ", item.gain)
+                )
+                .interpolationMethod(.catmullRom)
+                .lineStyle(StrokeStyle(lineWidth: 2.6, lineCap: .round))
+                .foregroundStyle(Color.accentColor)
 
-            PointMark(
-                x: .value("Частота", item.label),
-                y: .value("дБ", item.gain)
-            )
-            .symbolSize(24)
-            .foregroundStyle(Color.accentColor)
+                PointMark(
+                    x: .value("Частота", band),
+                    y: .value("дБ", item.gain)
+                )
+                .symbolSize(26)
+                .foregroundStyle(Color.accentColor)
+            }
         }
         .chartYScale(domain: -3.0...6.5)
         .chartYAxis {

@@ -6,6 +6,7 @@ struct BudsHomeView: View {
     @Bindable var viewModel: Air6ProViewModel
     @Environment(\.sheetMorphNamespace) private var morphNamespace
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var state: Air6ProState { viewModel.state }
     private var controlsEnabled: Bool { state.connectionStatus.isInteractive }
@@ -42,10 +43,11 @@ struct BudsHomeView: View {
     var body: some View {
         NavigationStack {
             List {
-                // 1. AirPods-Style Product Stage & Connection Pill
+                // 1. Open AirPods-Style Luminous MeshGradient Product Stage
                 Section {
                     heroStage
-                        .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
+                        .listRowBackground(Color.clear)
                 }
 
                 // 2. Apple Batteries-Style Circular Battery Gauges (Left / Right / Case)
@@ -69,14 +71,22 @@ struct BudsHomeView: View {
 
                         if state.noiseMode == .anc {
                             VStack(alignment: .leading, spacing: 8) {
-                                HStack {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "waveform")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.tint)
+                                        .symbolEffect(.variableColor.iterative, isActive: controlsEnabled && !reduceMotion)
                                     Text("Глубина шумоподавления")
                                         .font(.footnote.weight(.medium))
                                         .foregroundStyle(.secondary)
                                     Spacer()
-                                    Text(state.ancLevel.title)
-                                        .font(.footnote.weight(.semibold))
+                                    Text(ancDecibelBadge(state.ancLevel))
+                                        .font(.caption.monospacedDigit().weight(.semibold))
                                         .foregroundStyle(.tint)
+                                        .contentTransition(.numericText())
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Color.accentColor.opacity(0.11), in: Capsule())
                                 }
 
                                 Picker("Глубина шумоподавления", selection: ancLevelBinding) {
@@ -146,8 +156,22 @@ struct BudsHomeView: View {
                         }
                     }
                 } header: {
-                    HStack {
+                    HStack(spacing: 8) {
                         Text("Подключённые устройства")
+                        if controlsEnabled && state.multipointEnabled {
+                            HStack(spacing: 3) {
+                                ForEach(0..<2, id: \.self) { slot in
+                                    Circle()
+                                        .fill(slot < state.connectedMultipointCount ? Color.green : Color(.tertiaryLabel))
+                                        .frame(width: 6, height: 6)
+                                }
+                                Text("\(state.connectedMultipointCount)/2")
+                                    .font(.caption2.monospacedDigit().weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .contentTransition(.numericText())
+                            }
+                            .textCase(nil)
+                        }
                         Spacer()
                         if controlsEnabled && state.multipointEnabled {
                             Button("Обновить") {
@@ -281,46 +305,60 @@ struct BudsHomeView: View {
     private var heroStage: some View {
         VStack(spacing: 14) {
             ZStack {
+                if controlsEnabled && state.noiseMode != .off {
+                    ForEach(0..<2, id: \.self) { ring in
+                        Circle()
+                            .strokeBorder(heroGlowColor.opacity(ring == 0 ? 0.18 : 0.10), lineWidth: 1)
+                            .frame(width: 152 + CGFloat(ring) * 34, height: 152 + CGFloat(ring) * 34)
+                    }
+                }
+
                 Circle()
                     .fill(
                         RadialGradient(
                             colors: [
-                                heroGlowColor.opacity(colorScheme == .dark ? 0.24 : 0.14),
+                                heroGlowColor.opacity(colorScheme == .dark ? 0.28 : 0.18),
                                 Color.clear
                             ],
                             center: .center,
-                            startRadius: 12,
-                            endRadius: 110
+                            startRadius: 8,
+                            endRadius: 108
                         )
                     )
-                    .frame(width: 220, height: 170)
+                    .frame(width: 224, height: 176)
 
                 Image(state.bothInCase ? "Air6ProCase" : "Air6ProHero")
                     .resizable()
                     .scaledToFit()
-                    .frame(height: state.bothInCase ? 148 : 158)
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.45 : 0.14), radius: 16, y: 8)
-                    .animation(.spring(response: 0.42, dampingFraction: 0.82), value: state.bothInCase)
+                    .frame(height: state.bothInCase ? 150 : 164)
+                    .shadow(color: heroGlowColor.opacity(colorScheme == .dark ? 0.30 : 0.16), radius: 22, y: 10)
+                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.48 : 0.12), radius: 12, y: 6)
+                    .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: state.bothInCase)
             }
 
-            VStack(spacing: 4) {
+            VStack(spacing: 5) {
                 Text(state.deviceName)
-                    .font(.title3.weight(.semibold))
+                    .font(.title3.weight(.bold).width(.standard))
                     .foregroundStyle(.primary)
 
-                if let wearSummary = state.wearSummaryText, controlsEnabled {
-                    Text(wearSummary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else if let fw = state.firmwareVersion, controlsEnabled {
-                    Text("Прошивка \(fw)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("Откройте кейс или подключите в Bluetooth")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    if let wearSummary = state.wearSummaryText, controlsEnabled {
+                        Text(wearSummary)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("Откройте кейс или подключите в Bluetooth")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let fw = state.firmwareVersion, controlsEnabled {
+                        Text("· \(fw)")
+                            .font(.caption.monospacedDigit().weight(.medium))
+                            .foregroundStyle(.tertiary)
+                    }
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
             }
 
             GlassControlGroup(spacing: 10) {
@@ -334,7 +372,7 @@ struct BudsHomeView: View {
                             Text(state.connectionStatus.title)
                                 .font(.subheadline.weight(.semibold))
                         }
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 15)
                         .padding(.vertical, 8)
                     }
                     .buttonStyle(.plain)
@@ -353,7 +391,69 @@ struct BudsHomeView: View {
                 }
             }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 18)
         .frame(maxWidth: .infinity)
+        .background {
+            heroAmbientMesh
+                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(colorScheme == .dark ? 0.16 : 0.85),
+                            heroGlowColor.opacity(colorScheme == .dark ? 0.14 : 0.12)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: state.noiseMode)
+    }
+
+    private var heroAmbientMesh: some View {
+        let dark = colorScheme == .dark
+        let base = dark ? Color(red: 0.11, green: 0.11, blue: 0.13) : Color.white
+        let tintSoft: Color
+        let tintAccent: Color
+        switch state.noiseMode {
+        case .anc:
+            tintSoft = dark ? Color(red: 0.08, green: 0.18, blue: 0.32) : Color(red: 0.90, green: 0.95, blue: 1.00)
+            tintAccent = dark ? Color(red: 0.11, green: 0.25, blue: 0.44) : Color(red: 0.83, green: 0.92, blue: 1.00)
+        case .transparency:
+            tintSoft = dark ? Color(red: 0.06, green: 0.22, blue: 0.20) : Color(red: 0.89, green: 0.98, blue: 0.95)
+            tintAccent = dark ? Color(red: 0.09, green: 0.30, blue: 0.27) : Color(red: 0.81, green: 0.96, blue: 0.91)
+        case .off:
+            tintSoft = dark ? Color(red: 0.14, green: 0.14, blue: 0.16) : Color(red: 0.95, green: 0.96, blue: 0.98)
+            tintAccent = dark ? Color(red: 0.17, green: 0.17, blue: 0.20) : Color(red: 0.91, green: 0.92, blue: 0.95)
+        }
+        return MeshGradient(
+            width: 3,
+            height: 3,
+            points: [
+                [0.0, 0.0], [0.5, 0.0], [1.0, 0.0],
+                [0.0, 0.5], [0.5, 0.45], [1.0, 0.5],
+                [0.0, 1.0], [0.5, 1.0], [1.0, 1.0]
+            ],
+            colors: [
+                tintSoft, tintAccent, tintSoft,
+                base, tintSoft, base,
+                base, base, base
+            ]
+        )
+    }
+
+    private func ancDecibelBadge(_ level: AncLevel) -> String {
+        switch level {
+        case .dynamic: return "до −50 дБ · Умный"
+        case .high: return "−50 дБ · Макс"
+        case .normal: return "−35 дБ · Средний"
+        case .low: return "−20 дБ · Мягкий"
+        }
     }
 
     @ViewBuilder
