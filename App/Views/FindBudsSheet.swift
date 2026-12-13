@@ -21,8 +21,10 @@ struct FindBudsSheet: View {
                             let diameter = 118 + CGFloat(ring) * 48
                             Circle()
                                 .stroke(
-                                    (isRinging ? Color.orange : Color.blue).opacity(isRinging ? 0.36 - Double(ring) * 0.09 : 0.14),
-                                    lineWidth: 2
+                                    isRinging
+                                        ? Color.orange.opacity(0.36 - Double(ring) * 0.09)
+                                        : Color.primary.opacity(0.08),
+                                    lineWidth: isRinging ? 2 : 1
                                 )
                                 .frame(width: diameter, height: diameter)
                                 .scaleEffect(isRinging && pulse ? 1.10 : 0.94)

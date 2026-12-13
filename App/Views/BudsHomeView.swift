@@ -43,10 +43,10 @@ struct BudsHomeView: View {
     var body: some View {
         NavigationStack {
             List {
-                // 1. Open AirPods-Style Luminous MeshGradient Product Stage
+                // 1. Frameless Apple Settings -> AirPods Pro Hardware Hero (Zero neon glow or tint box)
                 Section {
                     heroStage
-                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                         .listRowBackground(Color.clear)
                 }
 
@@ -150,11 +150,12 @@ struct BudsHomeView: View {
                                     viewModel.haptics.trigger(.tap)
                                     viewModel.isFindSheetPresented = true
                                 } label: {
-                                    Label(
-                                        state.isFindingBuds ? "Идёт сигнал…" : "Найти",
-                                        systemImage: "dot.radiowaves.left.and.right"
-                                    )
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "dot.radiowaves.left.and.right")
+                                        Text(state.isFindingBuds ? "Идёт сигнал…" : "Найти")
+                                    }
                                     .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(state.isFindingBuds ? Color.white : Color.accentColor)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.85)
                                     .frame(maxWidth: .infinity, minHeight: 28)
@@ -167,11 +168,12 @@ struct BudsHomeView: View {
                                 Button {
                                     viewModel.toggleLiveActivity()
                                 } label: {
-                                    Label(
-                                        viewModel.liveActivityActive ? "На экране" : "Блокировка",
-                                        systemImage: viewModel.liveActivityActive ? "checkmark.circle.fill" : "lock.rectangle.on.rectangle"
-                                    )
+                                    HStack(spacing: 6) {
+                                        Image(systemName: viewModel.liveActivityActive ? "checkmark.circle.fill" : "lock.rectangle.on.rectangle")
+                                        Text(viewModel.liveActivityActive ? "На экране" : "Блокировка")
+                                    }
                                     .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(viewModel.liveActivityActive ? Color.white : Color.accentColor)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.85)
                                     .frame(maxWidth: .infinity, minHeight: 28)
@@ -261,44 +263,19 @@ struct BudsHomeView: View {
     private var heroStage: some View {
         let showClosedCase = !controlsEnabled || state.bothInCase
 
-        return VStack(spacing: 14) {
-            ZStack {
-                if controlsEnabled && state.noiseMode != .off {
-                    ForEach(0..<2, id: \.self) { ring in
-                        Circle()
-                            .strokeBorder(heroGlowColor.opacity(ring == 0 ? 0.18 : 0.10), lineWidth: 1)
-                            .frame(width: 152 + CGFloat(ring) * 34, height: 152 + CGFloat(ring) * 34)
-                    }
-                }
-
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                heroGlowColor.opacity(colorScheme == .dark ? 0.26 : 0.16),
-                                Color.clear
-                            ],
-                            center: .center,
-                            startRadius: 8,
-                            endRadius: 108
-                        )
-                    )
-                    .frame(width: 224, height: 176)
-
-                Image(showClosedCase ? "Air6ProCase" : "Air6ProHero")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: showClosedCase ? 148 : 164)
-                    .shadow(color: heroGlowColor.opacity(colorScheme == .dark ? 0.28 : 0.14), radius: 20, y: 10)
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.45 : 0.10), radius: 10, y: 6)
-                    .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: showClosedCase)
-            }
+        return VStack(spacing: 12) {
+            Image(showClosedCase ? "Air6ProCase" : "Air6ProHero")
+                .resizable()
+                .scaledToFit()
+                .frame(height: showClosedCase ? 144 : 158)
+                .shadow(color: .black.opacity(colorScheme == .dark ? 0.38 : 0.10), radius: 14, y: 7)
+                .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: showClosedCase)
 
             VStack(spacing: 4) {
                 if controlsEnabled {
                     Text(state.wearSummaryText ?? "Realme Buds Air 6 Pro")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
                 } else {
                     Text("Не подключены")
                         .font(.title3.weight(.bold))
@@ -319,12 +296,13 @@ struct BudsHomeView: View {
                             statusIndicatorDot
                             Text(state.connectionStatus.title)
                                 .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
                         }
                         .padding(.horizontal, 15)
                         .padding(.vertical, 8)
                     }
                     .buttonStyle(.plain)
-                    .floatingGlassCapsule(tint: connectionPillTint)
+                    .floatingGlassCapsule(tint: nil)
                     .adaptiveZoomTransitionSource("scanner-sheet", in: morphNamespace)
                     .accessibilityIdentifier("buds.scanner")
                 } else {
@@ -357,60 +335,8 @@ struct BudsHomeView: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 18)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
-        .background {
-            heroAmbientMesh
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(colorScheme == .dark ? 0.16 : 0.85),
-                            heroGlowColor.opacity(colorScheme == .dark ? 0.14 : 0.12)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: state.noiseMode)
-    }
-
-    private var heroAmbientMesh: some View {
-        let dark = colorScheme == .dark
-        let base = dark ? Color(red: 0.11, green: 0.11, blue: 0.13) : Color.white
-        let effectiveMode: NoiseMode = controlsEnabled ? state.noiseMode : .off
-        let tintSoft: Color
-        let tintAccent: Color
-        switch effectiveMode {
-        case .anc:
-            tintSoft = dark ? Color(red: 0.08, green: 0.18, blue: 0.32) : Color(red: 0.90, green: 0.95, blue: 1.00)
-            tintAccent = dark ? Color(red: 0.11, green: 0.25, blue: 0.44) : Color(red: 0.83, green: 0.92, blue: 1.00)
-        case .transparency:
-            tintSoft = dark ? Color(red: 0.06, green: 0.22, blue: 0.20) : Color(red: 0.89, green: 0.98, blue: 0.95)
-            tintAccent = dark ? Color(red: 0.09, green: 0.30, blue: 0.27) : Color(red: 0.81, green: 0.96, blue: 0.91)
-        case .off:
-            tintSoft = dark ? Color(red: 0.14, green: 0.14, blue: 0.16) : Color(red: 0.95, green: 0.96, blue: 0.98)
-            tintAccent = dark ? Color(red: 0.17, green: 0.17, blue: 0.20) : Color(red: 0.91, green: 0.92, blue: 0.95)
-        }
-        return MeshGradient(
-            width: 3,
-            height: 3,
-            points: [
-                [0.0, 0.0], [0.5, 0.0], [1.0, 0.0],
-                [0.0, 0.5], [0.5, 0.45], [1.0, 0.5],
-                [0.0, 1.0], [0.5, 1.0], [1.0, 1.0]
-            ],
-            colors: [
-                tintSoft, tintAccent, tintSoft,
-                base, tintSoft, base,
-                base, base, base
-            ]
-        )
     }
 
     @ViewBuilder
@@ -431,23 +357,6 @@ struct BudsHomeView: View {
             Circle()
                 .fill(Color(.tertiaryLabel))
                 .frame(width: 8, height: 8)
-        }
-    }
-
-    private var heroGlowColor: Color {
-        guard controlsEnabled else { return .gray }
-        switch state.noiseMode {
-        case .anc: return .blue
-        case .transparency: return .mint
-        case .off: return .gray
-        }
-    }
-
-    private var connectionPillTint: Color? {
-        switch state.connectionStatus {
-        case .connected: return .green.opacity(0.18)
-        case .preview: return .blue.opacity(0.18)
-        default: return nil
         }
     }
 
