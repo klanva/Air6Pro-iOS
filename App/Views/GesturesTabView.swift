@@ -33,12 +33,12 @@ struct GesturesTabView: View {
                         gesturePickerRow(for: gesture)
                     }
                 } header: {
-                    Text(selectedSide == .left ? "Жесты левого наушника" : "Жесты правого наушника")
+                    Text(selectedSide == .left ? "Левый наушник" : "Правый наушник")
                 } footer: {
-                    Text("Изменения сразу записываются в память Realme Buds Air 6 Pro и работают с любым подключённым устройством.")
+                    Text("Изменения применяются сразу на всех подключённых устройствах.")
                 }
 
-                // 3. Noise Control Cycle on Hold (AirPods-style Checkmark Rows)
+                // 3. Noise Control Cycle on Hold (Applies to Both Earbuds)
                 Section {
                     cycleModeRow(
                         mode: .anc,
@@ -59,9 +59,9 @@ struct GesturesTabView: View {
                         symbol: "earbuds"
                     )
                 } header: {
-                    Text("Переключение при удержании")
+                    Text("Режимы при удержании (оба наушника)")
                 } footer: {
-                    Text("Выберите минимум 2 режима, которые будут чередоваться при долгом нажатии на ножку наушника и в плитке Пункта управления.")
+                    Text("Выберите минимум 2 режима для переключения удержанием и в Пункте управления.")
                 }
             }
             .listStyle(.insetGrouped)
@@ -95,13 +95,35 @@ struct GesturesTabView: View {
 
         return Picker(selection: binding) {
             ForEach(TouchAction.pickerOptions) { action in
-                Text(action.title)
+                Text(shortActionTitle(action))
                     .tag(action)
             }
         } label: {
-            Label(gesture.title, systemImage: gesture.symbolName)
+            Label(shortGestureTitle(gesture), systemImage: gesture.symbolName)
         }
         .disabled(!controlsEnabled)
+    }
+
+    private func shortGestureTitle(_ gesture: TouchGesture) -> String {
+        switch gesture {
+        case .doubleTap: return "2 касания"
+        case .tripleTap: return "3 касания"
+        case .hold: return "Удержание"
+        }
+    }
+
+    private func shortActionTitle(_ action: TouchAction) -> String {
+        switch action {
+        case .playPause: return "Пауза / Плей"
+        case .voiceAssistant, .voiceAssistantRealme: return "Siri"
+        case .previous: return "Назад"
+        case .next: return "Вперёд"
+        case .noiseControl: return "Шумодав"
+        case .volumeUp: return "Громче"
+        case .volumeDown: return "Тише"
+        case .gameMode: return "Игровой режим"
+        case .off: return "Выкл"
+        }
     }
 
     private func cycleModeRow(mode: NoiseMode, title: String, subtitle: String, symbol: String) -> some View {

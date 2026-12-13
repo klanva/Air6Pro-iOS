@@ -247,9 +247,9 @@ public enum TouchGesture: Int, Codable, CaseIterable, Hashable, Sendable, Identi
 
     public var symbolName: String {
         switch self {
-        case .doubleTap: return "hand.tap"
-        case .tripleTap: return "hand.tap.fill"
-        case .hold: return "hand.point.up.left.and.text"
+        case .doubleTap: return "2.circle"
+        case .tripleTap: return "3.circle"
+        case .hold: return "hand.tap"
         }
     }
 }
@@ -492,7 +492,7 @@ public struct Air6ProState: Equatable, Sendable {
     public var lastError: String?
 
     public init(
-        deviceName: String = "realme Buds Air 6 Pro",
+        deviceName: String = "Realme Buds Air 6 Pro",
         peripheralIdentifier: String? = nil,
         connectionStatus: BudsConnectionStatus = .disconnected,
         battery: BatteryState = BatteryState(),
@@ -574,7 +574,7 @@ public struct Air6ProState: Equatable, Sendable {
 
     public static func previewSample(now: Date = Date()) -> Air6ProState {
         Air6ProState(
-            deviceName: "realme Buds Air 6 Pro",
+            deviceName: "Realme Buds Air 6 Pro",
             peripheralIdentifier: "PREVIEW-AIR6PRO",
             connectionStatus: .preview,
             battery: BatteryState(

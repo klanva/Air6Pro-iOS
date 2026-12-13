@@ -6,6 +6,11 @@ struct DeviceScannerSheet: View {
     @Bindable var viewModel: Air6ProViewModel
     @Environment(\.dismiss) private var dismiss
 
+    private var visiblePeripherals: [DiscoveredPeripheralItem] {
+        let filtered = viewModel.discoveredPeripherals.filter { $0.isLikelyAir6Pro || $0.advertisesOpoService }
+        return filtered.isEmpty ? viewModel.discoveredPeripherals : filtered
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -37,8 +42,10 @@ struct DeviceScannerSheet: View {
                     }
                 }
 
-                // Bluetooth Status
-                if viewModel.bluetoothState != .poweredOn && viewModel.bluetoothState != .unknown {
+                // Bluetooth Status (never display false warning when peripherals are present or in preview)
+                if viewModel.state.connectionStatus != .preview,
+                   visiblePeripherals.isEmpty,
+                   viewModel.bluetoothState != .poweredOn && viewModel.bluetoothState != .unknown {
                     Section {
                         Label(bluetoothStatusMessage, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
@@ -47,7 +54,7 @@ struct DeviceScannerSheet: View {
 
                 // Discovered peripherals
                 Section {
-                    if viewModel.discoveredPeripherals.isEmpty {
+                    if visiblePeripherals.isEmpty {
                         HStack(spacing: 12) {
                             if viewModel.isScanning {
                                 ProgressView()
@@ -56,52 +63,38 @@ struct DeviceScannerSheet: View {
                                     .foregroundStyle(.secondary)
                             }
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(viewModel.isScanning ? "Поиск Realme Buds Air 6 Pro…" : "Устройства не найдены")
+                                Text(viewModel.isScanning ? "Поиск Realme Buds Air 6 Pro…" : "Наушники не найдены")
                                     .font(.subheadline.weight(.medium))
-                                Text("Откройте крышку кейса рядом с iPhone или подключите наушники в Настройках Bluetooth.")
+                                Text("Откройте крышку кейса рядом с iPhone или подключите их в Настройках Bluetooth.")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         }
                         .padding(.vertical, 6)
                     } else {
-                        ForEach(viewModel.discoveredPeripherals) { item in
+                        ForEach(visiblePeripherals) { item in
                             Button {
                                 viewModel.connect(to: item)
                                 dismiss()
                             } label: {
                                 HStack(spacing: 12) {
-                                    Image(systemName: item.isLikelyAir6Pro ? "earbuds" : "dot.radiowaves.left.and.right")
+                                    Image(systemName: "earbuds")
                                         .font(.title3)
-                                        .foregroundStyle(item.isLikelyAir6Pro ? Color.blue : Color.secondary)
+                                        .foregroundStyle(item.isLikelyAir6Pro ? Color.accentColor : Color.secondary)
                                         .frame(width: 28)
 
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.name)
                                             .font(.body.weight(item.isLikelyAir6Pro ? .semibold : .regular))
                                             .foregroundStyle(.primary)
-                                        HStack(spacing: 6) {
-                                            if item.isLikelyAir6Pro {
-                                                Text("Air 6 Pro")
-                                                    .font(.caption2.weight(.semibold))
-                                                    .foregroundStyle(.blue)
-                                            }
-                                            if item.isSystemConnected {
-                                                Text("Подключены в iOS")
-                                                    .font(.caption2)
-                                                    .foregroundStyle(.green)
-                                            }
-                                            if item.advertisesOpoService {
-                                                Text("OPOv1")
-                                                    .font(.caption2.monospaced())
-                                                    .foregroundStyle(.secondary)
-                                            }
-                                        }
+                                        Text(item.isSystemConnected ? "Подключены в iOS" : "Рядом с iPhone")
+                                            .font(.caption)
+                                            .foregroundStyle(item.isSystemConnected ? .green : .secondary)
                                     }
 
                                     Spacer()
 
-                                    signalBadge(rssi: item.rssi)
+                                    signalIndicator(rssi: item.rssi)
                                 }
                             }
                         }
@@ -116,7 +109,7 @@ struct DeviceScannerSheet: View {
                         }
                     }
                 } footer: {
-                    Text("Приложение ищет Realme Buds Air 6 Pro сразу двумя способами: среди уже подключённых в iOS Bluetooth и через прямое BLE-сканирование сервиса 079A.")
+                    Text("Откройте крышку кейса рядом с iPhone — наушники появятся в списке автоматически.")
                 }
 
                 Section {
@@ -138,8 +131,8 @@ struct DeviceScannerSheet: View {
                         dismiss()
                     } label: {
                         Label(
-                            viewModel.state.connectionStatus == .preview ? "Выключить демо-режим" : "Открыть демо-режим без наушников",
-                            systemImage: "sparkles"
+                            viewModel.state.connectionStatus == .preview ? "Выключить демо-режим" : "Открыть демо-режим",
+                            systemImage: "play.circle"
                         )
                     }
                 }
@@ -156,7 +149,7 @@ struct DeviceScannerSheet: View {
                 }
             }
             .onAppear {
-                if viewModel.bluetoothState == .poweredOn {
+                if viewModel.state.connectionStatus != .preview, viewModel.bluetoothState == .poweredOn {
                     viewModel.startScan(autoConnect: false)
                 }
             }
@@ -169,32 +162,24 @@ struct DeviceScannerSheet: View {
     private var bluetoothStatusMessage: String {
         switch viewModel.bluetoothState {
         case .poweredOff: return "Bluetooth выключен. Включите его в Пункте управления iPhone."
-        case .unauthorized: return "Нет разрешения на Bluetooth. Разрешите доступ в Настройках → Air 6 Pro."
-        case .unsupported: return "Bluetooth LE не поддерживается на этом устройстве."
-        default: return "Инициализация Bluetooth…"
+        case .unauthorized: return "Нет доступа к Bluetooth. Разрешите его в Настройках → Air 6 Pro."
+        case .unsupported: return "Bluetooth недоступен на этом устройстве."
+        default: return "Подготовка Bluetooth…"
         }
     }
 
-    private func signalBadge(rssi: Int) -> some View {
-        let symbol: String
+    private func signalIndicator(rssi: Int) -> some View {
         let color: Color
         if rssi >= -60 {
-            symbol = "cellularbars"
             color = .green
         } else if rssi >= -78 {
-            symbol = "cellularbars"
             color = .orange
         } else {
-            symbol = "cellularbars"
             color = .secondary
         }
-        return HStack(spacing: 4) {
-            Image(systemName: symbol)
-                .font(.caption)
-                .foregroundStyle(color)
-            Text("\(rssi)")
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.secondary)
-        }
+        return Image(systemName: "cellularbars")
+            .font(.subheadline)
+            .foregroundStyle(color)
+            .accessibilityLabel("Уровень сигнала")
     }
 }

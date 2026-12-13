@@ -52,6 +52,10 @@ public final class BudsPreferences {
         didSet { defaults.set(autoLiveActivity, forKey: "air6pro.live_activity.auto") }
     }
 
+    public var notifyBatteryAlerts: Bool {
+        didSet { defaults.set(notifyBatteryAlerts, forKey: "air6pro.notifications.battery") }
+    }
+
     public init() {
         self.hapticsEnabled = defaults.object(forKey: "air6pro.haptics.enabled") as? Bool ?? true
         let rawProfile = defaults.string(forKey: "air6pro.haptics.profile") ?? BudsHapticsProfile.crisp.rawValue
@@ -61,6 +65,7 @@ public final class BudsPreferences {
         self.preferredAncWireProfileRaw = defaults.string(forKey: "air6pro.protocol.anc_profile") ?? "auto"
         self.lastPeripheralUUID = defaults.string(forKey: "air6pro.ble.last_uuid")
         self.autoLiveActivity = defaults.object(forKey: "air6pro.live_activity.auto") as? Bool ?? true
+        self.notifyBatteryAlerts = defaults.object(forKey: "air6pro.notifications.battery") as? Bool ?? true
     }
 }
 

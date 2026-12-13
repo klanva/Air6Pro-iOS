@@ -183,4 +183,36 @@ final class BudsCoreTests: XCTestCase {
         XCTAssertEqual(consumed?.action, .cycleNoiseMode)
         XCTAssertNil(store.consumePendingCommand())
     }
+
+    func testBatteryLowAndFullChargeNotifications() {
+        let initial = BatteryState(left: 50, right: 60, caseLevel: 80, leftCharging: false, rightCharging: false, caseCharging: false)
+        let lowLeft = BatteryState(left: 18, right: 55, caseLevel: 80, leftCharging: false, rightCharging: false, caseCharging: false)
+
+        let first = BudsNotificationEngine.evaluateBatteryTransition(
+            previous: initial,
+            current: lowLeft,
+            alertState: BudsBatteryAlertState()
+        )
+        XCTAssertEqual(first.notifications.count, 1)
+        XCTAssertEqual(first.notifications[0].title, "Левый наушник · 18%")
+
+        // Repeating low reading does not spam
+        let second = BudsNotificationEngine.evaluateBatteryTransition(
+            previous: lowLeft,
+            current: BatteryState(left: 15, right: 52, caseLevel: 80, leftCharging: false, rightCharging: false, caseCharging: false),
+            alertState: first.state
+        )
+        XCTAssertTrue(second.notifications.isEmpty)
+
+        // Case transitions from charging 95% -> 100%
+        let charging = BatteryState(left: 100, right: 100, caseLevel: 95, leftCharging: true, rightCharging: true, caseCharging: true)
+        let full = BatteryState(left: 100, right: 100, caseLevel: 100, leftCharging: false, rightCharging: false, caseCharging: true)
+        let third = BudsNotificationEngine.evaluateBatteryTransition(
+            previous: charging,
+            current: full,
+            alertState: second.state
+        )
+        XCTAssertEqual(third.notifications.count, 1)
+        XCTAssertEqual(third.notifications[0].title, "Кейс заряжен · 100%")
+    }
 }

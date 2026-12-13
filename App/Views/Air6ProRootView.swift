@@ -11,11 +11,11 @@ struct Air6ProRootView: View {
                 BudsHomeView(viewModel: viewModel)
             }
 
-            Tab("Звук", systemImage: "waveform", value: Air6ProTab.audio) {
+            Tab("Звук", systemImage: "speaker.wave.2.fill", value: Air6ProTab.audio) {
                 AudioTabView(viewModel: viewModel)
             }
 
-            Tab("Жесты", systemImage: "hand.tap", value: Air6ProTab.gestures) {
+            Tab("Жесты", systemImage: "hand.tap.fill", value: Air6ProTab.gestures) {
                 GesturesTabView(viewModel: viewModel)
             }
         }

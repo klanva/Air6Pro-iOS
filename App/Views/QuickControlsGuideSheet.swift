@@ -6,89 +6,66 @@ struct QuickControlsGuideSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                // Honest Apple platform explanation
-                Section {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Про удержание ползунка громкости", systemImage: "info.circle.fill")
-                            .font(.headline)
-                            .foregroundStyle(.blue)
-
-                        Text("Удержание системного ползунка громкости в Пункте управления iOS Apple жёстко закрыла приватным API — оно работает только с чипами AirPods и Beats. Сторонние приложения не могут встроиться внутрь самого ползунка.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-
-                        Text("Зато iOS даёт три официальных быстрых способа, которые уже встроены в это приложение и работают в одно касание:")
-                            .font(.subheadline.weight(.medium))
-                            .padding(.top, 2)
-                    }
-                    .padding(.vertical, 4)
-                }
-
-                // Method 1: Control Center Tile right beside Volume Slider!
+                // 1. Control Center Tile
                 Section {
                     guideStep(
                         number: "1",
-                        title: "Откройте Пункт управления (шторку)",
+                        title: "Откройте Пункт управления",
                         detail: "Свайпните вниз от правого верхнего угла экрана iPhone."
                     )
                     guideStep(
                         number: "2",
-                        title: "Нажмите «+» в левом верхнем углу",
-                        detail: "Внизу выберите «Добавить элемент управления» и введите в поиске «Air 6 Pro»."
+                        title: "Нажмите «+» и найдите «Air 6 Pro»",
+                        detail: "Выберите «Добавить элемент управления» внизу экрана."
                     )
                     guideStep(
                         number: "3",
                         title: "Поставьте плитку рядом с громкостью",
-                        detail: "Доступны 3 плитки: «Шумодав Air 6 Pro», «Игровой режим» и «Найти Air 6 Pro». Меняйте режимы прямо из шторки за 1 нажатие."
+                        detail: "Доступны «Шумодав Air 6 Pro», «Игровой режим» и «Найти» — переключение в одно касание прямо из шторки."
                     )
                 } header: {
-                    Label("1. Плитки в шторке iOS (как у AirPods)", systemImage: "switch.2")
+                    Text("Пункт управления")
                 }
 
-                // Method 2: Back Tap on iPhone 13 mini!
+                // 2. Back Tap
                 Section {
                     guideStep(
                         number: "1",
-                        title: "Откройте «Настройки → Универсальный доступ»",
-                        detail: "Перейдите в раздел «Касание → Коснуться задней панели»."
+                        title: "Настройки → Универсальный доступ",
+                        detail: "Откройте «Касание → Коснуться задней панели»."
                     )
                     guideStep(
                         number: "2",
-                        title: "Выберите «Двойное» или «Тройное касание»",
-                        detail: "Пролистайте вниз до блока «Быстрые команды» и выберите «Сменить шумодав» (Air 6 Pro)."
-                    )
-                    guideStep(
-                        number: "3",
-                        title: "Управляйте вслепую не доставая из кармана",
-                        detail: "Два лёгких стука по спинке iPhone 13 mini мгновенно переключают Шумодав ↔ Прозрачность ↔ Выкл."
+                        title: "Назначьте «Сменить шумодав»",
+                        detail: "Выберите двойное или тройное касание спинки iPhone — режимы переключаются, не доставая телефон из кармана."
                     )
                 } header: {
-                    Label("2. Касание задней панели iPhone 13 mini", systemImage: "hand.tap.fill")
+                    Text("Касание задней панели iPhone")
                 }
 
-                // Method 3: Interactive Home Screen Widget & Lock Screen
+                // 3. Home & Lock Screen Widgets
                 Section {
                     guideStep(
                         number: "1",
-                        title: "Интерактивный виджет на рабочем столе",
-                        detail: "Добавьте средний виджет «Air 6 Pro» — в нём сразу 3 кольца заряда (L/R/Кейс) и 3 живые кнопки: Шумодав, Выкл, Прозрачность."
+                        title: "Виджет на рабочем столе",
+                        detail: "Добавьте виджет «Air 6 Pro» с тремя кольцами заряда и кнопками режимов шумоподавления."
                     )
                     guideStep(
                         number: "2",
-                        title: "Живой виджет на экране блокировки",
-                        detail: "Включите кнопку «Живой виджет» на главном экране — заряд и текущий режим шумодава всегда на виду на стекле экрана блокировки."
+                        title: "Экран блокировки",
+                        detail: "Нажмите «Блокировка» на главном экране или включите авто-запуск в Настройках."
                     )
                 } header: {
-                    Label("3. Виджеты рабочего стола и экрана блокировки", systemImage: "rectangle.stack.fill")
+                    Text("Виджеты и экран блокировки")
                 }
             }
             .listStyle(.insetGrouped)
             .adaptiveSoftScrollEdge(.vertical)
-            .navigationTitle("Шторка и быстрый доступ")
+            .navigationTitle("Быстрый доступ")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Понятно") {
+                    Button("Готово") {
                         dismiss()
                     }
                 }

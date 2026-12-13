@@ -7,14 +7,15 @@ struct FindBudsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var pulse = false
 
-    private var isRinging: Bool { viewModel.state.isFindingBuds }
-    private var controlsEnabled: Bool { viewModel.state.connectionStatus.isInteractive }
+    private var state: Air6ProState { viewModel.state }
+    private var isRinging: Bool { state.isFindingBuds }
+    private var controlsEnabled: Bool { state.connectionStatus.isInteractive }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
-                    // Apple Find My-style concentric radar pulse (centered strictly on the earbuds)
+                VStack(spacing: 20) {
+                    // Apple Find My-style concentric radar pulse
                     ZStack(alignment: .center) {
                         ForEach(0..<3, id: \.self) { ring in
                             let diameter = 118 + CGFloat(ring) * 48
@@ -54,7 +55,7 @@ struct FindBudsSheet: View {
                                 .foregroundStyle(.orange)
                                 .contentTransition(.numericText())
                         } else {
-                            Text("Наушники издадут громкий звуковой сигнал, чтобы их было легко найти в комнате.")
+                            Text("Наушники издадут громкий сигнал, чтобы их было легко найти в комнате.")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
@@ -62,15 +63,30 @@ struct FindBudsSheet: View {
                         }
                     }
 
-                    // Safety callout
-                    HStack(spacing: 10) {
-                        Image(systemName: "ear.trianglebadge.exclamationmark")
-                            .foregroundStyle(.orange)
-                        Text("Снимите наушники перед включением поиска — сигнал очень громкий.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                    // Live per-earbud status chips
+                    if controlsEnabled {
+                        HStack(spacing: 10) {
+                            earbudStatusChip(side: "Левый", symbol: "earbud.left", level: state.battery.left, wear: state.wearLeft)
+                            earbudStatusChip(side: "Правый", symbol: "earbud.right", level: state.battery.right, wear: state.wearRight)
+                        }
+                        .padding(.horizontal, 20)
                     }
+
+                    // Context-aware safety callout
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(.orange)
+                        Text(
+                            isRinging
+                                ? "Остановите сигнал перед тем, как надеть наушники."
+                                : "Снимите наушники перед запуском — сигнал очень громкий."
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -118,5 +134,33 @@ struct FindBudsSheet: View {
                 }
             }
         }
+    }
+
+    private func earbudStatusChip(side: String, symbol: String, level: Int?, wear: WearStatus?) -> some View {
+        let statusText: String = {
+            switch wear {
+            case .inEar: return "В ухе"
+            case .inCase: return "В кейсе"
+            case .offEar: return "Вне кейса"
+            default: return level.map { "\($0)%" } ?? "—"
+            }
+        }()
+        return HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(side)
+                    .font(.caption.weight(.semibold))
+                Text(level.map { "\(statusText) · \($0)%" } ?? statusText)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }

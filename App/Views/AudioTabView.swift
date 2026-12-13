@@ -43,33 +43,19 @@ struct AudioTabView: View {
     var body: some View {
         NavigationStack {
             List {
-                // 1. Apple Music-Style EQ Curve Visualizer + Preset Picker
-                Section {
+                // 1. Clean Apple Music-Style EQ Curve + Preset Switcher
+                Section("Эквалайзер") {
                     VStack(alignment: .leading, spacing: 14) {
-                        HStack(alignment: .center, spacing: 10) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(state.eqPreset.title)
-                                    .font(.headline)
-                                Text(state.eqPreset.subtitle)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            HStack(spacing: 5) {
-                                Image(systemName: state.eqPreset.symbolName)
-                                    .font(.caption.weight(.semibold))
-                                Text(eqPeakBadge)
-                                    .font(.caption.monospacedDigit().weight(.semibold))
-                                    .contentTransition(.numericText())
-                            }
-                            .foregroundStyle(.tint)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
-                            .background(Color.accentColor.opacity(0.11), in: Capsule())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(presetDisplayTitle(state.eqPreset))
+                                .font(.headline)
+                            Text(state.eqPreset.subtitle)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
 
                         eqChart
-                            .frame(height: 126)
+                            .frame(height: 122)
 
                         Picker("Пресет эквалайзера", selection: eqPresetBinding) {
                             ForEach(EqPreset.allCases) { preset in
@@ -80,23 +66,21 @@ struct AudioTabView: View {
                         .disabled(!controlsEnabled)
                     }
                     .padding(.vertical, 6)
-                } header: {
-                    Text("Эквалайзер Air 6 Pro")
                 }
 
-                // 2. Spatial, Game & Adaptive Audio
-                Section {
+                // 2. Audio Features (Consistent System Iconography)
+                Section("Звук") {
                     Toggle(isOn: spatialBinding) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Пространственное аудио")
-                                Text("Объёмная 360° сцена для кино и музыки")
+                                Text("Объёмное звучание в фильмах и музыке")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
                             Image(systemName: "person.spatialaudio.fill")
-                                .foregroundStyle(.purple)
+                                .foregroundStyle(.tint)
                         }
                     }
                     .disabled(!controlsEnabled)
@@ -105,13 +89,13 @@ struct AudioTabView: View {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Игровой режим")
-                                Text("Сверхнизкая задержка звука 55 мс")
+                                Text("Минимальная задержка звука в играх и видео")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
                             Image(systemName: "gamecontroller.fill")
-                                .foregroundStyle(.indigo)
+                                .foregroundStyle(.tint)
                         }
                     }
                     .disabled(!controlsEnabled)
@@ -119,14 +103,14 @@ struct AudioTabView: View {
                     Toggle(isOn: autoVolumeBinding) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Адаптивная громкость")
-                                Text("Плавная подстройка уровня под окружающий шум")
+                                Text("Выравнивание громкости")
+                                Text("Автоматически сглаживает резкие перепады")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
                             Image(systemName: "speaker.wave.2.fill")
-                                .foregroundStyle(.teal)
+                                .foregroundStyle(.tint)
                         }
                     }
                     .disabled(!controlsEnabled)
@@ -141,12 +125,10 @@ struct AudioTabView: View {
                             }
                         } icon: {
                             Image(systemName: "waveform.and.mic")
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(.tint)
                         }
                     }
                     .disabled(!controlsEnabled)
-                } header: {
-                    Text("Звуковые функции")
                 }
 
                 // 3. Smart Sensors & Codec Flag
@@ -155,13 +137,13 @@ struct AudioTabView: View {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Датчик уха")
-                                Text("Автопауза при снятии наушника и возврат в ухо")
+                                Text("Автопауза при снятии наушника")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
                             Image(systemName: "ear.badge.checkmark")
-                                .foregroundStyle(.green)
+                                .foregroundStyle(.tint)
                         }
                     }
                     .disabled(!controlsEnabled)
@@ -169,21 +151,21 @@ struct AudioTabView: View {
                     Toggle(isOn: ldacBinding) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Режим LDAC в прошивке")
-                                Text("Для второго Android/ПК устройства по Multipoint")
+                                Text("LDAC для второго устройства")
+                                Text("Высокий битрейт на Android и ПК")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
                             Image(systemName: "hifispeaker.2.fill")
-                                .foregroundStyle(.blue)
+                                .foregroundStyle(.tint)
                         }
                     }
                     .disabled(!controlsEnabled)
                 } header: {
                     Text("Датчики и кодек")
                 } footer: {
-                    Text("iPhone передаёт звук по AAC. Флаг LDAC сохраняется внутри памяти Realme Buds Air 6 Pro и используется при работе со вторым устройством (Android / ПК).")
+                    Text("iPhone использует AAC. Флаг LDAC сохраняется в наушниках для второго устройства по Multipoint.")
                 }
             }
             .listStyle(.insetGrouped)
@@ -204,12 +186,6 @@ struct AudioTabView: View {
         }
     }
 
-    private var eqPeakBadge: String {
-        let peak = state.eqPreset.previewCurve.map(\.gain).max() ?? 0
-        let formatted = String(format: "%.1f", peak).replacingOccurrences(of: ".", with: ",")
-        return peak > 0 ? "+\(formatted) дБ" : "\(formatted) дБ"
-    }
-
     private func cleanBandLabel(_ raw: String) -> String {
         raw.replacingOccurrences(of: " Гц", with: "")
             .replacingOccurrences(of: " кГц", with: "k")
@@ -227,13 +203,13 @@ struct AudioTabView: View {
                 let band = cleanBandLabel(item.label)
                 AreaMark(
                     x: .value("Частота", band),
-                    yStart: .value("Ноль", -3.0),
+                    yStart: .value("База", -3.0),
                     yEnd: .value("дБ", item.gain)
                 )
                 .interpolationMethod(.catmullRom)
                 .foregroundStyle(
                     LinearGradient(
-                        colors: [Color.accentColor.opacity(0.30), Color.accentColor.opacity(0.02)],
+                        colors: [Color.accentColor.opacity(0.26), Color.accentColor.opacity(0.02)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -244,20 +220,13 @@ struct AudioTabView: View {
                     y: .value("дБ", item.gain)
                 )
                 .interpolationMethod(.catmullRom)
-                .lineStyle(StrokeStyle(lineWidth: 2.6, lineCap: .round))
-                .foregroundStyle(Color.accentColor)
-
-                PointMark(
-                    x: .value("Частота", band),
-                    y: .value("дБ", item.gain)
-                )
-                .symbolSize(26)
+                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 .foregroundStyle(Color.accentColor)
             }
         }
-        .chartYScale(domain: -3.0...6.5)
+        .chartYScale(domain: -3.0...6.2)
         .chartYAxis {
-            AxisMarks(values: [-2, 0, 3, 6]) { val in
+            AxisMarks(values: [-3, 0, 3, 6]) { val in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
                     .foregroundStyle(Color.primary.opacity(0.10))
                 if let num = val.as(Int.self) {
@@ -286,9 +255,18 @@ struct AudioTabView: View {
     private func shortEqTitle(_ preset: EqPreset) -> String {
         switch preset {
         case .original: return "Оригинал"
-        case .deepBass: return "Глуб. бас"
-        case .serenade: return "Серенада"
-        case .pureBass: return "Чист. бас"
+        case .deepBass: return "Бас+"
+        case .serenade: return "Вокал"
+        case .pureBass: return "Чистый"
+        }
+    }
+
+    private func presetDisplayTitle(_ preset: EqPreset) -> String {
+        switch preset {
+        case .original: return "Оригинальный звук"
+        case .deepBass: return "Глубокий бас"
+        case .serenade: return "Акцент на вокал"
+        case .pureBass: return "Чистый бас"
         }
     }
 }

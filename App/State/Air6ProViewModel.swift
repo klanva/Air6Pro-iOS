@@ -19,9 +19,11 @@ public final class Air6ProViewModel {
     public var prefs: BudsPreferences
     public let haptics: HapticsManager
     public let liveActivity: BudsLiveActivityController
+    public let notifications: BudsNotificationManager
     private let transport: OpoBLETransport
     private let sharedStore: Air6ProSharedStore
     private var proto = OpoProtocol()
+    private var batteryAlertState = BudsBatteryAlertState()
 
     public var selectedTab: Air6ProTab = .home
     public var state: Air6ProState
@@ -50,6 +52,7 @@ public final class Air6ProViewModel {
         self.prefs = resolvedPrefs
         self.haptics = HapticsManager(prefs: resolvedPrefs)
         self.liveActivity = BudsLiveActivityController()
+        self.notifications = BudsNotificationManager()
         self.transport = OpoBLETransport()
         self.sharedStore = sharedStore
         self.state = Air6ProState()
@@ -105,6 +108,7 @@ public final class Air6ProViewModel {
         }
 #endif
         registerDarwinCommandObserver()
+        notifications.configure()
         let savedUUID = prefs.lastPeripheralUUID.flatMap(UUID.init(uuidString:))
         transport.start(preferredPeripheralUUID: savedUUID)
         consumePendingWidgetCommandsIfNeeded()
@@ -116,19 +120,11 @@ public final class Air6ProViewModel {
         discoveredPeripherals = [
             DiscoveredPeripheralItem(
                 id: UUID(uuidString: "11111111-2222-3333-4444-555555555555")!,
-                name: "realme Buds Air 6 Pro",
+                name: "Realme Buds Air 6 Pro",
                 rssi: -48,
                 isSystemConnected: true,
                 advertisesOpoService: true,
                 isLikelyAir6Pro: true
-            ),
-            DiscoveredPeripheralItem(
-                id: UUID(uuidString: "22222222-3333-4444-5555-666666666666")!,
-                name: "AirPods Pro",
-                rssi: -71,
-                isSystemConnected: false,
-                advertisesOpoService: false,
-                isLikelyAir6Pro: false
             )
         ]
         if mode == "disconnected" {
@@ -164,9 +160,7 @@ public final class Air6ProViewModel {
     // MARK: - Connection & Preview Mode
 
     public func startScan(autoConnect: Bool = false) {
-        if state.connectionStatus == .preview {
-            state.connectionStatus = .disconnected
-        }
+        guard state.connectionStatus != .preview else { return }
         state.lastError = nil
         transport.startScanning(autoConnect: autoConnect)
     }
@@ -627,6 +621,9 @@ public final class Air6ProViewModel {
 
 extension Air6ProViewModel: OpoBLETransportDelegate {
     public func transportDidChangeBluetoothState(_ state: CBManagerState) {
+#if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["AIR6PRO_PREVIEW"] != nil { return }
+#endif
         self.bluetoothState = state
     }
 
@@ -680,7 +677,9 @@ extension Air6ProViewModel: OpoBLETransportDelegate {
         switch command {
         case .batteryResponse:
             if let battery = OpoProtocol.parseBattery(payload: packet.payload) {
+                let previous = state.battery
                 state.battery = state.battery.merged(with: battery)
+                evaluateBatteryNotifications(previous: previous, current: state.battery)
                 syncExternalSurfaces()
             }
 
@@ -712,7 +711,9 @@ extension Air6ProViewModel: OpoBLETransportDelegate {
                 state.detectedWireProfile = .extendedAir6Pro
             }
             if let battery = telemetry.battery {
+                let previous = state.battery
                 state.battery = state.battery.merged(with: battery)
+                evaluateBatteryNotifications(previous: previous, current: state.battery)
             }
             if let left = telemetry.wearLeft { state.wearLeft = left }
             if let right = telemetry.wearRight { state.wearRight = right }
@@ -773,6 +774,19 @@ extension Air6ProViewModel: OpoBLETransportDelegate {
     public func transportDidReportError(_ message: String) {
         state.lastError = message
         haptics.trigger(.error)
+    }
+
+    private func evaluateBatteryNotifications(previous: BatteryState, current: BatteryState) {
+        guard prefs.notifyBatteryAlerts else { return }
+        let eval = BudsNotificationEngine.evaluateBatteryTransition(
+            previous: previous,
+            current: current,
+            alertState: batteryAlertState
+        )
+        batteryAlertState = eval.state
+        if !eval.notifications.isEmpty {
+            Task { await notifications.deliver(eval.notifications) }
+        }
     }
 
     private func applyMiscMap(_ map: [UInt8: UInt8]) {

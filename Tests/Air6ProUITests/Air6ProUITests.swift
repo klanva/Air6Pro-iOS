@@ -62,9 +62,9 @@ final class Air6ProUITests: XCTestCase {
         let guide = app.buttons["buds.guide"].firstMatch
         if guide.waitForExistence(timeout: 5) {
             guide.tap()
-            XCTAssertTrue(app.buttons["Понятно"].firstMatch.waitForExistence(timeout: 6))
+            XCTAssertTrue(app.buttons["Готово"].firstMatch.waitForExistence(timeout: 6))
             capture("07-buds-guide")
-            app.buttons["Понятно"].firstMatch.tap()
+            app.buttons["Готово"].firstMatch.tap()
         }
     }
 
