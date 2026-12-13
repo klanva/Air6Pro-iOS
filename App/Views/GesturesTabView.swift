@@ -95,7 +95,7 @@ struct GesturesTabView: View {
 
         return Picker(selection: binding) {
             ForEach(TouchAction.pickerOptions) { action in
-                Label(action.title, systemImage: action.symbolName)
+                Text(action.title)
                     .tag(action)
             }
         } label: {
@@ -119,10 +119,10 @@ struct GesturesTabView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color(.label))
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color(.secondaryLabel))
                 }
 
                 Spacer()
@@ -133,7 +133,9 @@ struct GesturesTabView: View {
                         .foregroundStyle(isLockedMinimum ? Color.secondary : Color.accentColor)
                 }
             }
+            .contentShape(Rectangle())
         }
+        .tint(.primary)
         .disabled(!controlsEnabled)
     }
 }

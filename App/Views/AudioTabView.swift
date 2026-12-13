@@ -117,7 +117,7 @@ struct AudioTabView: View {
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
-                            Image(systemName: "speaker.wave.2.circle.fill")
+                            Image(systemName: "speaker.wave.2.fill")
                                 .foregroundStyle(.teal)
                         }
                     }

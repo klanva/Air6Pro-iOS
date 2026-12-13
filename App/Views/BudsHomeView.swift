@@ -176,7 +176,9 @@ struct BudsHomeView: View {
                                     systemImage: "dot.radiowaves.left.and.right"
                                 )
                                 .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.82)
+                                .frame(maxWidth: .infinity, minHeight: 28)
                             }
                             .tint(state.isFindingBuds ? .orange : .blue)
                             .adaptiveGlassButton(prominent: state.isFindingBuds)
@@ -191,7 +193,9 @@ struct BudsHomeView: View {
                                     systemImage: viewModel.liveActivityActive ? "checkmark.circle.fill" : "platter.filled.bottom.and.arrow.down.iphone"
                                 )
                                 .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.82)
+                                .frame(maxWidth: .infinity, minHeight: 28)
                             }
                             .tint(viewModel.liveActivityActive ? .green : .blue)
                             .adaptiveGlassButton(prominent: viewModel.liveActivityActive)
@@ -487,6 +491,8 @@ struct BatteryGaugeColumn: View {
                 VStack(spacing: 1) {
                     Image(systemName: symbol)
                         .font(.system(size: 16, weight: .semibold))
+                        .imageScale(.medium)
+                        .frame(width: 24, height: 22)
                         .foregroundStyle(level != nil ? Color.primary : Color.secondary)
 
                     if isCharging {

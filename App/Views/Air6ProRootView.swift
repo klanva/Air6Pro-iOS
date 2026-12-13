@@ -33,12 +33,12 @@ struct Air6ProRootView: View {
         }
         .sheet(isPresented: $viewModel.isScannerPresented) {
             DeviceScannerSheet(viewModel: viewModel)
-                .adaptiveSheetChrome(detents: [.medium, .large])
+                .adaptiveSheetChrome(detents: [.large])
                 .adaptiveZoomSheetTransition(sourceID: "scanner-sheet", in: morphNamespace)
         }
         .sheet(isPresented: $viewModel.isFindSheetPresented) {
             FindBudsSheet(viewModel: viewModel)
-                .adaptiveSheetChrome(detents: [.medium, .large])
+                .adaptiveSheetChrome(detents: [.large])
                 .adaptiveZoomSheetTransition(sourceID: "find-sheet", in: morphNamespace)
         }
         .sheet(isPresented: $viewModel.isSettingsPresented) {
