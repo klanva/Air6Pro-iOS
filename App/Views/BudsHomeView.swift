@@ -181,6 +181,7 @@ struct BudsHomeView: View {
                             .tint(state.isFindingBuds ? .orange : .blue)
                             .adaptiveGlassButton(prominent: state.isFindingBuds)
                             .adaptiveZoomTransitionSource("find-sheet", in: morphNamespace)
+                            .accessibilityIdentifier("buds.find")
 
                             Button {
                                 viewModel.toggleLiveActivity()
@@ -223,6 +224,7 @@ struct BudsHomeView: View {
                         }
                     }
                     .adaptiveZoomTransitionSource("guide-sheet", in: morphNamespace)
+                    .accessibilityIdentifier("buds.guide")
                 } header: {
                     Text("Быстрые действия")
                 }
@@ -263,6 +265,7 @@ struct BudsHomeView: View {
                         Image(systemName: "gearshape")
                     }
                     .accessibilityLabel("Настройки и диагностика")
+                    .accessibilityIdentifier("buds.settings")
                     .adaptiveZoomTransitionSource("settings-sheet", in: morphNamespace)
                 }
             }
@@ -333,6 +336,7 @@ struct BudsHomeView: View {
                     .buttonStyle(.plain)
                     .floatingGlassCapsule(tint: connectionPillTint)
                     .adaptiveZoomTransitionSource("scanner-sheet", in: morphNamespace)
+                    .accessibilityIdentifier("buds.scanner")
 
                     if !controlsEnabled {
                         Button("Демо-режим") {
@@ -340,6 +344,7 @@ struct BudsHomeView: View {
                         }
                         .font(.subheadline.weight(.semibold))
                         .adaptiveGlassButton()
+                        .accessibilityIdentifier("buds.demo")
                     }
                 }
             }

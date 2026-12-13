@@ -98,11 +98,58 @@ public final class Air6ProViewModel {
     public func startIfNeeded() {
         guard !isStarted else { return }
         isStarted = true
+#if targetEnvironment(simulator)
+        if let mode = ProcessInfo.processInfo.environment["AIR6PRO_PREVIEW"] {
+            loadSimulatorPreview(mode: mode)
+            return
+        }
+#endif
         registerDarwinCommandObserver()
         let savedUUID = prefs.lastPeripheralUUID.flatMap(UUID.init(uuidString:))
         transport.start(preferredPeripheralUUID: savedUUID)
         consumePendingWidgetCommandsIfNeeded()
     }
+
+#if targetEnvironment(simulator)
+    private func loadSimulatorPreview(mode: String) {
+        bluetoothState = .poweredOn
+        discoveredPeripherals = [
+            DiscoveredPeripheralItem(
+                id: UUID(uuidString: "11111111-2222-3333-4444-555555555555")!,
+                name: "realme Buds Air 6 Pro",
+                rssi: -48,
+                isSystemConnected: true,
+                advertisesOpoService: true,
+                isLikelyAir6Pro: true
+            ),
+            DiscoveredPeripheralItem(
+                id: UUID(uuidString: "22222222-3333-4444-5555-666666666666")!,
+                name: "AirPods Pro",
+                rssi: -71,
+                isSystemConnected: false,
+                advertisesOpoService: false,
+                isLikelyAir6Pro: false
+            )
+        ]
+        if mode == "disconnected" {
+            state = Air6ProState()
+            logs = [BleLogEntry(direction: "INFO", message: "Bluetooth LE ready · scanning 079A")]
+            return
+        }
+        state = Air6ProState.previewSample()
+        logs = [
+            BleLogEntry(direction: "TX", message: "AA 00 04 01 00 01 00 (BATTERY_REQ)"),
+            BleLogEntry(direction: "RX", message: "AA 00 0A 81 L:92% R:88% C:74%+"),
+            BleLogEntry(direction: "TX", message: "AA 00 05 04 04 20 (ANC_DYNAMIC)"),
+            BleLogEntry(direction: "RX", message: "AA 00 06 84 OK mode=ANC level=DYNAMIC"),
+            BleLogEntry(direction: "RX", message: "AA 00 18 89 MULTIPOINT 2/2 [iPhone 13 mini, DESKTOP-GAMING]")
+        ]
+        if mode == "finding" {
+            state.isFindingBuds = true
+            findSecondsRemaining = 42
+        }
+    }
+#endif
 
     public func onSceneBecameActive() {
         liveActivityActive = liveActivity.isActive

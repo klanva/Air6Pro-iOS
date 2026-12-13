@@ -42,7 +42,20 @@ targets:
         CODE_SIGNING_REQUIRED: "NO"
         ENABLE_BITCODE: "NO"
     scheme:
-      testTargets: []
+      testTargets: [Air6ProUITests]
+
+  Air6ProUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/Air6ProUITests]
+    dependencies:
+      - target: Air6Pro
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.andrewbpc.air6pro.ui-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Air6Pro
+        SWIFT_VERSION: "5.10"
 
   Air6ProWidgets:
     type: app-extension

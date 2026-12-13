@@ -178,6 +178,20 @@ private struct AdaptiveTabBarMinimizeModifier: ViewModifier {
     }
 }
 
+private struct ZoomSheetModifier<ID: Hashable>: ViewModifier {
+    let sourceID: ID
+    let namespace: Namespace.ID?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if let namespace, !reduceMotion {
+            content.navigationTransition(.zoom(sourceID: sourceID, in: namespace))
+        } else {
+            content
+        }
+    }
+}
+
 public extension View {
     func floatingGlassCapsule(tint: Color? = nil, interactive: Bool = true) -> some View {
         modifier(FloatingGlassCapsuleModifier(tint: tint, interactive: interactive))
@@ -254,11 +268,7 @@ public extension View {
 
     @ViewBuilder
     func adaptiveZoomSheetTransition<ID: Hashable>(sourceID: ID, in namespace: Namespace.ID?) -> some View {
-        if let namespace {
-            self.navigationTransition(.zoom(sourceID: sourceID, in: namespace))
-        } else {
-            self
-        }
+        modifier(ZoomSheetModifier(sourceID: sourceID, namespace: namespace))
     }
 }
 
@@ -299,8 +309,11 @@ public struct AdaptiveTickSlider: View {
             set: { raw in
                 let clamped = min(range.upperBound, max(range.lowerBound, raw))
                 if step > 0 {
-                    let snapped = (clamped / step).rounded() * step
-                    value = min(range.upperBound, max(range.lowerBound, snapped))
+                    let rawSnapped = clamped == range.upperBound ? clamped : range.lowerBound + ((clamped - range.lowerBound) / step).rounded() * step
+                    let precision = step < 1.0 ? 100.0 : 1.0
+                    let clean = (rawSnapped * precision).rounded() / precision
+                    let tick = min(range.upperBound, max(range.lowerBound, clean))
+                    if abs(value - tick) > step * 1e-6 { value = tick }
                 } else {
                     value = clamped
                 }

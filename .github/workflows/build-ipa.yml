@@ -88,3 +88,23 @@ jobs:
         with:
           name: Air6Pro-signed-ipa
           path: Air6Pro-signed.ipa
+
+  simulator:
+    name: Native UI and screenshots
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate app and test scheme
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Exercise SwiftUI on iOS 26 Simulator
+        run: bash scripts/test_simulator.sh
+      - name: Upload simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Air6Pro-simulator
+          path: Screenshots
+          if-no-files-found: warn
