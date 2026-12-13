@@ -333,10 +333,14 @@ struct BudsHomeView: View {
                             viewModel.haptics.trigger(.tap)
                             viewModel.isScannerPresented = true
                         } label: {
-                            Label("Подключить", systemImage: "dot.radiowaves.left.and.right")
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, 8)
-                                .frame(minHeight: 28)
+                            HStack(spacing: 6) {
+                                Image(systemName: "dot.radiowaves.left.and.right")
+                                Text("Подключить")
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8)
+                            .frame(minHeight: 28)
                         }
                         .adaptiveGlassButton(prominent: true)
                         .adaptiveZoomTransitionSource("scanner-sheet", in: morphNamespace)

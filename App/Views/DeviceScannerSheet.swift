@@ -26,6 +26,8 @@ struct DeviceScannerSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(viewModel.state.deviceName)
                                     .font(.headline)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.82)
                                 Text(viewModel.state.connectionStatus.title)
                                     .font(.caption)
                                     .foregroundStyle(viewModel.state.connectionStatus == .connected ? .green : .blue)
